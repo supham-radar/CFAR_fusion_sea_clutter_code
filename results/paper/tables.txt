@@ -1,0 +1,45 @@
+
+Table 3. Estimated parameters: median (minimum to maximum) over the records
+                                                    N1                        N2                        N3
+std of log texture                 0.74 (0.33 to 1.08)       0.95 (0.47 to 1.16)       1.24 (0.75 to 1.63)
+r(1)                               0.86 (0.81 to 0.90)       0.89 (0.75 to 0.93)       0.80 (0.76 to 0.86)
+r(2)                               0.63 (0.48 to 0.71)       0.69 (0.47 to 0.80)       0.45 (0.37 to 0.61)
+smallest d with r(d) < 0.5                  3 (2 to 4)                4 (2 to 5)                2 (2 to 3)
+minimum of r(d), d <= 18        -0.37 (-0.64 to -0.07)    -0.46 (-0.67 to -0.12)     -0.04 (-0.13 to 0.02)
+rho_sp(1) per node                 0.71 (0.67 to 0.85)       0.71 (0.68 to 0.73)       0.72 (0.71 to 0.74)
+c12: 0.77 (0.55 to 0.87);  c13, c23 in [-0.13, 0.11]
+Pooled speckle: rho_sp(1) = 0.72, rho_sp(2) = 0.30
+Texture constant over the window (Section 3.2), actual / nominal P_FA:  1.43 at 1e-02  1.99 at 1e-03  2.91 at 1e-04
+
+Table 4. Node-level prediction errors, median / maximum (decades)
+                           level                CA       OS (q = 14)    CI95
+Local P_FA                  1e-2     0.017 / 0.098     0.019 / 0.154   0.053
+Local P_FA                  1e-3     0.034 / 0.135     0.041 / 0.204   0.093
+1+kappa12, nominal          1e-2     0.076 / 0.165     0.079 / 0.193   0.077
+1+kappa12, nominal          1e-3     0.119 / 0.301     0.086 / 0.287   0.107
+1+kappa12, oracle           1e-2     0.137 / 0.348     0.120 / 0.443   0.139
+1+kappa12, oracle           1e-3     0.251 / 0.686     0.203 / 0.461   0.483
+
+Table 5. Median prediction error of the models, CA-CFAR (decades)
+                   P_FA 1e-2   P_FA 1e-3   nom. 1e-2   nom. 1e-3  oracle 1e-3
+Independent            0.056       0.072       0.634       0.883        1.458
+Abraham + CA           0.056       0.072       0.221       0.223        0.492
+t copula                  --          --       0.190       0.254        0.289
+Proposed               0.017       0.034       0.076       0.119        0.251
+
+Table 6. Actual global P_FA / alpha0 on the test half: median (IQR of log10, decades)
+                      1.00e-04      3.16e-04      1.00e-03      3.16e-03      1.00e-02  mean IQR
+Independent        4.68 (0.19)   3.66 (0.24)   2.52 (0.24)   1.92 (0.17)   1.49 (0.14)      0.20
+Abraham + CA       1.08 (2.10)   0.83 (1.83)   0.45 (1.07)   0.39 (0.64)   0.39 (0.28)      1.18
+t copula           1.67 (0.34)   1.44 (0.23)   1.34 (0.21)   1.16 (0.12)   1.11 (0.09)      0.20
+Direct counting    1.37 (0.41)   1.22 (0.33)   1.06 (0.21)   1.10 (0.21)   0.99 (0.09)      0.25
+Proposed           1.22 (0.30)   1.07 (0.24)   1.14 (0.22)   1.08 (0.14)   1.08 (0.11)      0.20
+Proposed design: above 2 in 9, below 0.5 in 1 of the 105 (record, alpha0) pairs
+
+Sections 4.2 and 4.4
+kappa12(0) above zero (95% CI) in 21/21 records at 1e-3
+median kappa12(lag)/kappa12(0) at 1e-3, by lag in ms:
+  -5000: -0.07  -2000: 0.04  -1000: 0.50  -500: 0.83  -200: 0.98  -10: 0.99  0: 1.00  10: 0.98  200: 0.73  500: 0.42  1000: 0.11  2000: -0.06  5000: -0.08
+block-rate correlation N1-N2 at 1e-2: median 0.65, Spearman with kappa12 0.29
+Spearman of c12 with kappa12 at 1e-2: 0.75
+largest burstiness B: 8.33 (1518, N2), 5.01 (1302, N3);  D_H there: 2.28

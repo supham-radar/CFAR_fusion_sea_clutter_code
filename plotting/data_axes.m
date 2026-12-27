@@ -1,0 +1,9 @@
+function ax = data_axes(fig, box, size)
+%DATA_AXES  Axes for data at box = [left bottom width height] (inches), with a light major grid.
+p = get(fig, 'PaperSize');
+ax = axes('Parent', fig, 'Units', 'normalized', 'Position', box ./ [p p], 'FontName', 'Arial', 'FontSize', size, ...
+          'Box', 'on', 'LineWidth', 0.6, 'XColor', 'k', 'YColor', 'k', 'TickLength', [0.012 0.012], ...
+          'XGrid', 'on', 'YGrid', 'on', 'GridColor', [0.80 0.80 0.80], 'GridAlpha', 0.6, ...
+          'XMinorGrid', 'off', 'YMinorGrid', 'off');
+hold(ax, 'on');
+end

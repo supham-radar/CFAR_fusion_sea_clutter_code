@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Distributed constant false alarm rate detection in dependent sea clutter, MATLAB code"
+type: software
+authors:
+  - family-names: "Pham"
+    given-names: "Duc Su"
+    orcid: "https://orcid.org/0000-0001-5155-5389"
+    affiliation: "Le Quy Don Technical University, Hanoi, Vietnam"
+  - family-names: "Pham"
+    given-names: "Van Hung"
+    orcid: "https://orcid.org/0000-0003-2872-3588"
+    affiliation: "Le Quy Don Technical University, Hanoi, Vietnam"
+  - family-names: "Ta"
+    given-names: "Chi Hieu"
+    orcid: "https://orcid.org/0009-0004-4005-0421"
+    affiliation: "Le Quy Don Technical University, Hanoi, Vietnam"
+doi: "10.5281/zenodo.25691046"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/supham-radar/CFAR_fusion_sea_clutter_code"
+abstract: "MATLAB code that reproduces the figures and tables of the paper 'Distributed Constant False Alarm Rate Detection in Dependent Sea Clutter': model of the texture dependence between radar nodes, prediction of the local and joint false alarm probabilities after CFAR processing, design of the Neyman-Pearson fusion rule, and validation on 21 three-node NetRAD records. The intermediate results are included; the NetRAD data are available from University College London (doi:10.5522/04/32676582.v1) and are not included."
+keywords:
+  - multistatic radar
+  - distributed decision fusion
+  - constant false alarm rate
+  - sea clutter
+  - correlated texture
+  - NetRAD
