@@ -38,7 +38,7 @@ and saved in `results/paper/tables.txt`.
 | Figure_4 | Processing chain | `figure4_processing_chain` | none (drawing) |
 | Figure_5 | Effect of the texture correlation length | `figure5_correlation_length` | `figure5_curves.mat` |
 | Figure_6a, 6b | Predicted and measured values, node level | `figure6_node_level` | `node_prediction_CA.mat` |
-| Figure_7a, 7b | Detection probability after fusion; difference from the NP upper bound | `figure7_fusion` | `fusion_design.mat`, `np_bound.mat` |
+| Figure_7a, 7b | Detection probability after fusion; difference from the NP upper bound | `figure7_fusion` | `fusion_design.mat` |
 | Tables 3-6 | Parameters, prediction errors, global P_FA | `print_tables` | all files |
 
 ## 2. Layout of the package
@@ -47,7 +47,7 @@ and saved in `results/paper/tables.txt`.
 |---|---|
 | `Run_Paper.m` | Entry point: stages and options |
 | `Config_Paper.m` | Paths and all parameters |
-| `experiments/` | One function per processing step (`step0` to `step7`) |
+| `experiments/` | One function per processing step (`step0` to `step6`) |
 | `model/` | Functions shared by the steps: texture model, CFAR statistics, conditional false alarm probability |
 | `plotting/` | Figures and tables |
 | `verification/tests/` | Self-test called by `Run_Paper('test')` |
@@ -137,8 +137,7 @@ Run_Paper('full')                           % all stages, 21 records
 | `speckle` | `step1_speckle_correlation` | Speckle range correlation | `speckle_correlation.mat` | Table 3 |
 | `node` | `step2_node_prediction` | Model fit; predicted and measured local P_FA and 1+kappa; CA and OS | `node_prediction_CA.mat`, `node_prediction_OS.mat` | Tables 3, 4; Figure 6 |
 | `models` | `step3_model_comparison` | Benchmark models (needs `node`) | `model_comparison.mat` | Table 5 |
-| `fusion` | `step4_fusion_design` | NP design on the first half of each record, test on the second | `fusion_design.mat` | Table 6; Figure 7 |
-| `bound` | `step7_np_bound` | Upper bound of P_D under the NP criterion, counted on the test half; reads the output of `fusion` (from `results/paper/` if it has not been recomputed) | `np_bound.mat` | Section 4.3; Figure 7b |
+| `fusion` | `step4_fusion_design` | NP design on the first half of each record, test on the second; upper bound of P_D on the same test samples | `fusion_design.mat` | Table 6; Figure 7 |
 | `temporal` | `step5_temporal_analysis` | Dependence against time lag; stationarity | `temporal_analysis.mat` | Sections 4.2, 4.4 |
 | `simulation` | `step6_correlation_length` | Effect of the texture correlation length; no NetRAD data needed | `figure5_curves.mat` | Figure 5 |
 
@@ -147,7 +146,7 @@ Run_Paper('full')                           % all stages, 21 records
 - To reproduce the values of the paper, keep all 21 records and the seeds: the random stream continues from one
   record to the next.
 - `fusion` takes longest (about 10 minutes per record, 3.6 hours in all, in the run of the paper); the time used is
-  printed after each record. It also runs `bound`, which takes only seconds per record and can be run alone. For a quick look, reduce `cfg.fusion.n_mc` to 4e4.
+  printed after each record. For a quick look, reduce `cfg.fusion.n_mc` to 4e4.
 - **Interrupted runs.** Each record is stored in `results/rerun/checkpoints/` as soon as it is computed. To continue,
   type the same command again: stored records are skipped, and the results are identical to those of a run without
   interruption, because the state of the random generator is stored too. A stored record is reused only if the
@@ -191,7 +190,7 @@ The default values are those of the paper (Table 2).
 | `time.lags` | -5000..5000 | Time lags (pulses, 1 ms each) |
 | `time.n_rate` | 500 | Block length of the false alarm rate series (pulses) |
 | `time.n_block`, `time.n_boot` | 5000, 300 | Bootstrap of kappa against lag |
-| `seed` | 1, 2, 7, 3, 8 | Random seeds of steps 2, 3, 4, 5, 7 |
+| `seed` | 1, 2, 7, 3 | Random seeds of steps 2, 3, 4, 5 |
 | `sim.L`, `sim.p` | 1..16, Inf; 1e-2..1e-5 | Figure 5: texture correlation lengths (cells); local P_FA levels |
 | `sim.nu`, `sim.CNR`, `sim.c12` | 0.3, 10, 0.9 | Figure 5: K texture shape; clutter-to-noise ratio (linear); coupling between the nodes |
 | `sim.n_mc`, `sim.seeds` | 1e5, 101..104 | Figure 5: windows per run; one independent run per seed |
@@ -213,6 +212,7 @@ header of the step that writes it.
 | `cfar_statistic` | CA or OS CFAR statistic measured on data |
 | `statistics_with_target` | CA-CFAR statistics on data without and with an injected target |
 | `decision_vectors`, `counting_table` | The 8 decision vectors; their relative frequencies for every threshold triple |
+| `np_upper_bound` | Largest P_D of the randomised NP rule over the threshold grid at a given P_FA |
 | `window_data`, `log_cond_pfa`, `cond_pfa` | False alarm probability given the texture (Lemma 1) |
 | `kappa_model` | Dependence factor kappa_ij from conditional probabilities |
 | `copula_ranks` | Ranks and subsample used to fit the t copula |

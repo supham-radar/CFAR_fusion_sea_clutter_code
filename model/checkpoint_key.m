@@ -5,7 +5,7 @@ function key = checkpoint_key(cfg, sections, P, valid, use_rng)
 %   P, valid : data of the record from LOAD_RECORD ([] when the stage uses no data)
 %   use_rng  : true when the random stream continues from one record to the next. The key then holds the
 %              state of the generator before the record, so the seed and all earlier records are covered.
-groups = {'node', 'compare', 'fusion', 'time', 'sim', 'bound'};
+groups = {'node', 'compare', 'fusion', 'time', 'sim'};
 other  = {'root_dir', 'data_dir', 'results_dir', 'paper_dir', 'raw_dir', 'raw_rti_dir', 'records', 'run_list', ...
           'resume_existing_results'};
 drop = [setdiff(groups, sections), other];

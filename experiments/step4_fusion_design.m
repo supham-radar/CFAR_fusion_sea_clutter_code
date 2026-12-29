@@ -7,6 +7,8 @@ function step4_fusion_design(cfg)
 %     1 Independent (estimated marginals)   2 Abraham + CA   3 t copula   4 Direct counting   5 Proposed
 %   Output : fusion_design.mat (Table 6, Figure 7)
 %     PFact, PDact [record x scheme x alpha0]  P_FA and P_D measured on the test half
+%     PDbound      [record x scheme x alpha0]  NP upper bound of P_D at the P_FA in PFact, counted on the same test samples
+%     PDbound0     [record x alpha0]           the same bound at P_FA = alpha0
 %     PDdes        [record x scheme x alpha0]  P_D predicted at the design stage
 %     IDX          [record x scheme x alpha0 x node]  selected index in p_grid
 %     CC [record x pair] c_ij on the fitting half;  CPD [record x 3] c'_ij = c_ij/[S_i S_j]_00
@@ -17,7 +19,7 @@ f = cfg.fusion; M = cfg.M; Rsp = speckle_matrix(cfg);
 eta = nominal_threshold(f.p_grid, 'CA', cfg); ng = numel(eta); na = numel(f.alpha0);
 snr = 10.^(f.SCNR_dB/10); nr = numel(cfg.run_list);
 schemes = {'Independent (estimated marginals)', 'Abraham + CA', 't copula', 'Direct counting', 'Proposed'};
-R.PFact = nan(nr, 5, na); R.PDact = R.PFact; R.PDdes = R.PFact; R.IDX = nan(nr, 5, na, 3);     % first dimension = record
+R.PFact = nan(nr, 5, na); R.PDact = R.PFact; R.PDdes = R.PFact; R.PDbound = R.PFact; R.PDbound0 = nan(nr, na); R.IDX = nan(nr, 5, na, 3);     % first dimension = record
 R.CC = nan(nr, 3); R.CPD = nan(nr, 3); R.COPT = nan(nr, 2, 4); R.SPLIT = nan(nr, 2);
 rng(f.seed); zA = randn(f.n_map, 1); zB = randn(f.n_map, 1);
 
@@ -69,7 +71,10 @@ for ir = 1:nr
             R.PDact(ir,im,ia) = phibest * vector_frequencies(R1, eta([i1 i2 i3]));
         end
     end
-    clear R0 R1
+
+    % --- largest P_D attainable at the P_FA of each scheme: NP rule searched on the test samples themselves ---
+    m0 = counting_table(R0, eta); m1 = counting_table(R1, eta); clear R0 R1
+    R.PDbound(ir,:,:) = np_upper_bound(m0, m1, R.PFact(ir,:,:)); R.PDbound0(ir,:) = np_upper_bound(m0, m1, f.alpha0);
     fprintf('%s  c12 = %.2f | P_FA/alpha0 at %.0e: independent %.2f, Abraham + CA %.2f, t copula %.2f, counting %.2f, proposed %.2f (%.0f s)\n', ...
             name, R.CC(ir,1), f.alpha0(1), R.PFact(ir,:,1)/f.alpha0(1), toc(t0));
     checkpoint_save(cfg, tag, key, R, ir);

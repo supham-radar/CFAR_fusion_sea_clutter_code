@@ -1,10 +1,9 @@
-function figure7_fusion(d, b, alpha0, folder)
+function figure7_fusion(d, alpha0, folder)
 %FIGURE7_FUSION  Figure 7: detection probability of the three-node fusion on the test half.
 %   (a) P_D predicted at the design stage and measured, proposed design, all records and levels alpha0;
 %   (b) measured P_D of each scheme minus the NP upper bound at the same actual global P_FA: median and
 %   interquartile range over the records.
 %   d : contents of fusion_design.mat (schemes: 1 independent, 2 Abraham + CA, 3 t copula, 4 counting, 5 proposed).
-%   b : contents of np_bound.mat (step 7).
 proposed = 5; levels = {'10^{-4}', '3.16\times10^{-4}', '10^{-3}', '3.16\times10^{-3}', '10^{-2}'};
 color = [8 48 107; 33 113 181; 107 174 214; 217 95 2; 253 174 107]/255; marker = 'osd^v'; items = cell(1, 5);
 fig = open_figure(3.39, 3.7); ax = data_axes(fig, [0.52 0.47 2.52 2.52], 8);
@@ -19,7 +18,7 @@ xlabel(ax, 'predicted {\itP}_{D} (design)'); ylabel(ax, 'measured {\itP}_{D} (te
 draw_legend(fig, items, 2, 0.45, [0 1.40], 3.58, 0.17, 7.3);
 save_figure(fig, folder, 'Figure_7a');
 
-gap = b.PDact - b.PDbound; na = numel(alpha0); shift = linspace(-0.33, 0.33, 5); marker = 'sx^od';
+gap = d.PDact - d.PDbound; na = numel(alpha0); shift = linspace(-0.33, 0.33, 5); marker = 'sx^od';
 color = [123 50 148; 192 57 43; 27 158 119; 230 159 0; 33 113 181]/255; items = cell(1, 5);
 label = {'Independent (estimated marginals)', 'Abraham + CA', '{\itt} copula', 'Direct counting (reference)', 'Proposed'};
 fig = open_figure(3.39, 3.7); ax = data_axes(fig, [0.60 0.47 2.67 2.23], 8); set(ax, 'XGrid', 'off');

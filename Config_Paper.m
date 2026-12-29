@@ -8,7 +8,7 @@ function cfg = Config_Paper()
 % =========================== A. PATHS (edit here) ============================
 cfg.root_dir    = fileparts(mfilename('fullpath'));       % folder of this package
 cfg.data_dir    = fullfile(cfg.root_dir, 'data');         % folder with the 21 files ALIGNED_<hhmm>.mat
-cfg.results_dir = fullfile(cfg.root_dir, 'results', 'rerun');  % output of steps 1-7 (results/paper is never overwritten)
+cfg.results_dir = fullfile(cfg.root_dir, 'results', 'rerun');  % output of steps 1-6 (results/paper is never overwritten)
 cfg.paper_dir   = fullfile(cfg.root_dir, 'results', 'paper');  % stored results of the paper
 
 % Continue an interrupted run: records already computed with the same settings and data are read from
@@ -66,9 +66,6 @@ cfg.fusion.n_map   = 2e6;                        % samples of the correlation ma
 cfg.fusion.n_batch = 4e4;                        % samples computed at a time (limits the memory only)
 cfg.fusion.r_grid  = -0.98:0.02:1;               % grid used to invert the correlation map for c_ij
 cfg.fusion.seed    = 7;                          % random seed of step 4
-
-% --- NP upper bound of P_D (step 7) ---
-cfg.bound.seed = 8;                              % random seed of step 7 (injected targets)
 
 % --- temporal analysis (step 5) ---
 cfg.time.lags = [-5000 -2000 -1000 -500 -200 -100 -50 -20 -10 -5 -2 -1 0 ...
