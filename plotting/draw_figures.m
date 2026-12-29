@@ -11,5 +11,5 @@ figure3_netrad_geometry(folder);
 figure4_processing_chain(folder);
 figure5_correlation_length(load_result(cfg, 'figure5_curves.mat', source), folder);
 figure6_node_level(load_result(cfg, 'node_prediction_CA.mat', source), folder);
-figure7_fusion(load_result(cfg, 'fusion_design.mat', source), cfg.fusion.alpha0, folder);
+figure7_fusion(load_result(cfg, 'fusion_design.mat', source), load_result(cfg, 'np_bound.mat', source), cfg.fusion.alpha0, folder);
 end

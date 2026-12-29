@@ -10,7 +10,7 @@ mc  = load_result(cfg, 'model_comparison.mat', source);
 fu  = load_result(cfg, 'fusion_design.mat', source);
 te  = load_result(cfg, 'temporal_analysis.mat', source);
 sim = load_result(cfg, 'figure5_curves.mat', source);
-txt = [table3(ca, sp, sim), table4(ca, os), table5(ca, mc), table6(fu), temporal(ca, te)];
+txt = [table3(ca, sp, sim), table4(ca, os), table5(ca, mc), table6(fu), bound(load_result(cfg, 'np_bound.mat', source)), temporal(ca, te)];
 fprintf('%s', txt);
 fid = fopen(fullfile(folder, 'tables.txt'), 'w'); fprintf(fid, '%s', txt); fclose(fid);
 end
@@ -98,6 +98,18 @@ for m = 1:5
 end
 x = ratio(:,5,:);
 t = [t, sprintf('Proposed design: above 2 in %d, below 0.5 in %d of the %d (record, alpha0) pairs\n', sum(x(:) > 2), sum(x(:) < 0.5), numel(x))];
+end
+
+function t = bound(d)
+gap = d.PDbound - d.PDact;                                   % [record x scheme x alpha0]
+t = sprintf('\nSection 4.3, Figure 7b. NP upper bound minus measured P_D at the same actual global P_FA: median over the records\n');
+t = [t, sprintf('%16s', ''), sprintf('%14.2e', d.alpha0), sprintf('%10s%14s\n', 'maximum', 'above 0.02')];
+name = {'Independent', 'Abraham + CA', 't copula', 'Direct counting', 'Proposed'};
+for m = 1:5
+    x = reshape(gap(:,m,:), size(gap, 1), []);
+    t = [t, sprintf('%-16s', name{m}), sprintf('%14.4f', median(x, 1)), sprintf('%10.3f%14s\n', max(x(:)), sprintf('%d/%d', sum(x(:) > 0.02), numel(x)))];
+end
+t = [t, sprintf('%-16s', 'Bound at alpha0'), sprintf('%14.3f', median(d.PDbound0, 1)), newline];
 end
 
 function t = temporal(node, d)

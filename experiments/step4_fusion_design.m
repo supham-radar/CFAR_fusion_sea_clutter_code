@@ -79,11 +79,6 @@ save_results(cfg, 'fusion_design.mat', R);
 end
 
 % ============================== local functions ==============================
-function U = decision_vectors()
-% the 8 decision vectors, one per row; column n = decision of node n
-U = dec2bin(0:7) - '0';
-end
-
 function [M0, M1, cp] = model_tables(mdl, C, Rsp, eta, snr, cfg)
 % Probabilities of the decision vectors under H0 and H1 from cfg.fusion.n_mc texture samples, computed in
 % batches of cfg.fusion.n_batch samples to limit the memory. C = [] : one latent field common to the nodes,
@@ -162,24 +157,6 @@ v = 1 + 4*(T{1} >= eta(1)) + 2*(T{2} >= eta(2)) + (T{3} >= eta(3));
 m = accumarray(v(:), 1, [8 1]) / numel(v);
 end
 
-function [T0, T1] = statistics_with_target(P, ii, h, snr, cfg)
-% CA-CFAR statistics on pulses ii: T0 = clutter only; T1 = Swerling I target added to the test cell,
-% with mean power snr(n) x smoothed clutter power at that range
-T0 = cell(1,3); T1 = cell(1,3); W = cfg.W; G = cfg.G;
-for n = 1:3
-    X = P{n}(ii,:); mu = mean(X, 1); nt = size(X, 1); centre = round(size(X,2)/2);
-    k = (1:size(X,2)) - (size(X,2) + 1)/2;
-    profile = exp(polyval(polyfit(k, log(max(mu, realmin)), 2), k)); profile = profile * mean(mu ./ profile);
-    T0{n} = cfar_statistic(X, 'CA', cfg, h); T1{n} = zeros(size(T0{n}));
-    for c = 1:2*h+1
-        b = centre + c - h - 1; ref = [b-W:b-G-1, b+G+1:b+W];
-        target = (randn(nt,1) + 1i*randn(nt,1)) / sqrt(2);
-        clutter = sqrt(X(:,b)) .* exp(2i*pi*rand(nt,1));       % measured amplitude, uniform phase
-        T1{n}(:,c) = abs(clutter + sqrt(snr(n)*profile(b)) * target).^2 ./ mean(X(:,ref), 2);
-    end
-end
-end
-
 function [Mh, par] = t_copula_table(T, eta, thin)
 % Decision-vector probabilities from a trivariate t copula with empirical marginals
 ng = numel(eta); pe = zeros(3, ng);
@@ -212,30 +189,4 @@ for j = 1:numel(y)
     Q = Q + w(j) * pj;
 end
 P(ok) = Q;
-end
-
-function Mh = counting_table(T, eta)
-% Relative frequencies of the decision vectors for every threshold triple (eta increases or decreases)
-ng = numel(eta); L = cell(1,3);
-for n = 1:3
-    x = T{n}(:); L{n} = zeros(size(x));
-    for k = 1:ng, L{n} = L{n} + (x >= eta(k)); end         % number of thresholds exceeded
-end
-H = accumarray([L{1} L{2} L{3}] + 1, 1, [ng+1 ng+1 ng+1]) / numel(L{1});
-rk = arrayfun(@(k) sum(eta <= eta(k)), 1:ng);              % x >= eta(k)  <=>  L >= rk(k)
-U = decision_vectors(); Mh = zeros(ng, ng, ng, 8);
-for i1 = 1:ng
-    for i2 = 1:ng
-        for i3 = 1:ng
-            for v = 1:8
-                Mh(i1,i2,i3,v) = sum(sum(sum(H(levels(U(v,1), rk(i1), ng), levels(U(v,2), rk(i2), ng), levels(U(v,3), rk(i3), ng)))));
-            end
-        end
-    end
-end
-Mh = reshape(Mh, ng^3, 8);
-end
-
-function s = levels(u, t, ng)
-if u, s = (t:ng) + 1; else, s = (0:t-1) + 1; end
 end

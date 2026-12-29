@@ -4,7 +4,7 @@ function Run_Paper(stage, options)
 %   Run_Paper                       Figures 1-7 and Tables 3-6 from the stored results of the paper
 %                                   (results/paper). No NetRAD data are needed; about a minute.
 %   Run_Paper('test')               self-test of the main functions (no data needed)
-%   Run_Paper('full')               stages speckle, node, models, fusion, temporal, simulation, then
+%   Run_Paper('full')               stages speckle, node, models, fusion, bound, temporal, simulation, then
 %                                   figures and tables
 %   Run_Paper(stage)                one stage, then figures and tables
 %   Run_Paper(stage, options)       with options, a structure with the optional fields
@@ -20,7 +20,8 @@ function Run_Paper(stage, options)
 %   'speckle'    step1_speckle_correlation   rho_sp(1), rho_sp(2)                  (Table 3)
 %   'node'       step2_node_prediction       parameters, local P_FA, 1+kappa       (Tables 3, 4; Figure 6)
 %   'models'     step3_model_comparison      benchmark models at node level        (Table 5), needs 'node'
-%   'fusion'     step4_fusion_design         NP fusion rule, global P_FA and P_D   (Table 6; Figure 7)
+%   'fusion'     step4_fusion_design         NP fusion rule, global P_FA and P_D   (Table 6; Figure 7), then 'bound'
+%   'bound'      step7_np_bound              NP upper bound of P_D, uses the output of 'fusion' (Figure 7b)
 %   'temporal'   step5_temporal_analysis     lag and stationarity diagnostics      (Sections 4.2, 4.4)
 %   'simulation' step6_correlation_length    effect of the correlation length      (Figure 5), no data needed
 %
@@ -52,7 +53,8 @@ switch lower(stage)
     case 'speckle',    check_data(cfg); step1_speckle_correlation(cfg);
     case 'node',       check_data(cfg); run_node(cfg);
     case 'models',     check_data(cfg); step3_model_comparison(cfg);
-    case 'fusion',     check_data(cfg); step4_fusion_design(cfg);
+    case 'fusion',     check_data(cfg); step4_fusion_design(cfg); step7_np_bound(cfg);
+    case 'bound',      check_data(cfg); step7_np_bound(cfg);
     case 'temporal',   check_data(cfg); step5_temporal_analysis(cfg);
     case 'simulation', step6_correlation_length(cfg);
     case 'full'
@@ -61,6 +63,7 @@ switch lower(stage)
         run_node(cfg);
         step3_model_comparison(cfg);
         step4_fusion_design(cfg);
+        step7_np_bound(cfg);
         step5_temporal_analysis(cfg);
         step6_correlation_length(cfg);
     otherwise
