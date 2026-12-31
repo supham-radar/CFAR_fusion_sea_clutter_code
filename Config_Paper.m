@@ -8,11 +8,12 @@ function cfg = Config_Paper()
 % =========================== A. PATHS (edit here) ============================
 cfg.root_dir    = fileparts(mfilename('fullpath'));       % folder of this package
 cfg.data_dir    = fullfile(cfg.root_dir, 'data');         % folder with the 21 files ALIGNED_<hhmm>.mat
-cfg.results_dir = fullfile(cfg.root_dir, 'results', 'rerun');  % output of steps 1-6 (results/paper is never overwritten)
+cfg.results_dir = fullfile(cfg.root_dir, 'results', 'rerun');  % output of steps 1-8 (results/paper is never overwritten)
 cfg.paper_dir   = fullfile(cfg.root_dir, 'results', 'paper');  % stored results of the paper
 
 % Continue an interrupted run: records already computed with the same settings and data are read from
 % results/rerun/checkpoints instead of being computed again; the results are the same as without interruption.
+% This applies to steps 1-6; steps 7 and 8 are short and store their results only when the whole step is finished.
 cfg.resume_existing_results = true;    % false: compute everything again
 
 % Only for step0_preprocess (raw NetRAD files -> ALIGNED_*.mat, written to cfg.data_dir):
@@ -65,7 +66,22 @@ cfg.fusion.n_mc    = 8e5;                        % window samples of the model
 cfg.fusion.n_map   = 2e6;                        % samples of the correlation map; the independent rule is sensitive to it
 cfg.fusion.n_batch = 4e4;                        % samples computed at a time (limits the memory only)
 cfg.fusion.r_grid  = -0.98:0.02:1;               % grid used to invert the correlation map for c_ij
+cfg.fusion.sweep_dB = 0:2.5:30;                  % SCNRs at which the rules designed at SCNR_dB are tested (Figure 8a)
+cfg.fusion.n_sweep = 8e4;                        % window samples of the model at each of these SCNRs, except SCNR_dB (n_mc samples)
 cfg.fusion.seed    = 7;                          % random seed of step 4
+
+% --- detection curves (step 7, Figure 8b) ---
+cfg.curve.alpha    = 10.^(-7:0.125:-0.5);        % design levels at which each scheme is redesigned (53 values)
+cfg.curve.P_FA     = 10.^(-4:0.125:-2);          % actual global P_FA at which the schemes are compared
+cfg.curve.n_bisect = 40;                         % bisections of the design level
+
+% --- local P_FA of 1e-5 (step 8, Section 4.4) ---
+cfg.low.run_list = [3 5 8 15];                   % records 1123, 1132, 1239 and 1446
+cfg.low.p        = 1e-5;                         % actual local P_FA set by the threshold of each node
+cfg.low.n_run    = 8;                            % independent runs
+cfg.low.n_mc     = 4e4;                          % window samples per run
+cfg.low.shift    = 2.5;                          % importance sampling: shift of the latent input of the test cell
+cfg.low.seed     = 11;                           % random seed of step 8
 
 % --- temporal analysis (step 5) ---
 cfg.time.lags = [-5000 -2000 -1000 -500 -200 -100 -50 -20 -10 -5 -2 -1 0 ...

@@ -30,6 +30,31 @@ report('Lemma 1 against simulation (standard errors)', abs(P - Ps)/sqrt(P*(1 - P
 D = window_data(exp(0.8*randn(n, cfg.Dw)), Rsp, 'CA', cfg);
 report('Oracle threshold (relative error)', abs(mean(cond_pfa(D, calibrate_threshold(D, p)))/p - 1), 1e-6);
 
+% 6. NP upper bound: with one threshold triple it is the P_D of the NP rule; with two triples it is the chord between
+%    the ROC vertices (0.1, 0.5) and (0.3, 0.9), which neither triple reaches alone
+m0 = [0.7 0.1 0.2 0 0 0 0 0; 0.7 0 0.3 0 0 0 0 0]; m1 = [0.3 0.5 0.2 0 0 0 0 0; 0.1 0 0.9 0 0 0 0 0]; a = [0.05 0.1 0.2 0.6];
+pd = zeros(size(a)); for k = 1:numel(a), [~, pd(k)] = np_rule(m0(1,:), m1(1,:), a(k)); end
+report('NP bound, one threshold triple', max(abs(np_upper_bound(m0(1,:), m1(1,:), a) - pd)), 1e-12);
+report('NP bound, random mixing of two triples', abs(np_upper_bound(m0, m1, 0.2) - 0.7), 1e-12);
+
+% 7. Stored results of the paper: the compact tables give back the measured P_FA, P_D and NP bound of every scheme
+d = load(fullfile(cfg.paper_dir, 'fusion_design.mat')); t = load(fullfile(cfg.paper_dir, 'fusion_tables.mat')); e = zeros(1, 3);
+i0 = find(abs(t.sweep_dB - d.SCNR_dB(1)) < 1e-9); ng = numel(t.p_grid);
+for r = 1:numel(d.records)
+    m0 = unpack_table(t.TAB{r}.m0); m1 = unpack_table(t.TAB{r}.m1{i0});
+    e(3) = max(e(3), max(max(abs(np_upper_bound(m0, m1, d.PFact(r,:,:)) - d.PDbound(r,:,:)))));
+    for m = 1:5
+        M0 = unpack_table(t.TAB{r}.M0{m}); M1 = unpack_table(t.TAB{r}.M1{m});
+        for k = 1:numel(d.alpha0)
+            i = reshape(d.IDX(r,m,k,:), 1, 3); i = i(1) + ng*(i(2)-1) + ng^2*(i(3)-1); phi = np_rule(M0(i,:), M1(i,:), d.alpha0(k));
+            e(1:2) = max(e(1:2), abs([phi*m0(i,:).' - d.PFact(r,m,k), phi*m1(i,:).' - d.PDact(r,m,k)]));
+        end
+    end
+end
+report('Stored tables against stored P_FA', e(1), 1e-9);
+report('Stored tables against stored P_D', e(2), 1e-9);
+report('Stored tables against stored NP bound', e(3), 1e-9);
+
 fprintf('All tests passed.\n');
 end
 

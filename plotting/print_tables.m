@@ -1,5 +1,5 @@
 function print_tables(cfg, source)
-%PRINT_TABLES  Tables 3-6 of the paper and the main numbers of Sections 3.2, 4.2 and 4.4.
+%PRINT_TABLES  Tables 3-7 of the paper and the main numbers of Sections 3.2 and 4.2 to 4.4.
 %   source : 'paper' or 'rerun'. The text is also written to results/<source>/tables.txt.
 if strcmp(source, 'paper'), folder = cfg.paper_dir; else, folder = cfg.results_dir; end
 if ~exist(folder, 'dir'), mkdir(folder); end
@@ -9,8 +9,10 @@ sp  = load_result(cfg, 'speckle_correlation.mat', source);
 mc  = load_result(cfg, 'model_comparison.mat', source);
 fu  = load_result(cfg, 'fusion_design.mat', source);
 te  = load_result(cfg, 'temporal_analysis.mat', source);
+dc  = load_result(cfg, 'detection_curves.mat', source);
+low = load_result(cfg, 'low_level_check.mat', source);
 sim = load_result(cfg, 'figure5_curves.mat', source);
-txt = [table3(ca, sp, sim), table4(ca, os), table5(ca, mc), table6(fu), bound(fu), temporal(ca, te)];
+txt = [table3(ca, sp, sim), table4(ca, os), table5(ca, mc), table6(fu), table7(fu), detection(dc), temporal(ca, te), low_level(low)];
 fprintf('%s', txt);
 fid = fopen(fullfile(folder, 'tables.txt'), 'w'); fprintf(fid, '%s', txt); fclose(fid);
 end
@@ -96,20 +98,44 @@ for m = 1:5
     end
     t = [t, sprintf('%10.2f\n', mean(iqr10))];
 end
-x = ratio(:,5,:);
-t = [t, sprintf('Proposed design: above 2 in %d, below 0.5 in %d of the %d (record, alpha0) pairs\n', sum(x(:) > 2), sum(x(:) < 0.5), numel(x))];
+x = abs(log10(ratio)); closer = x(:,5,:) < x(:,1,:); x = ratio(:,5,:);
+t = [t, sprintf('Proposed design: above 2 in %d, below 0.5 in %d of the %d (record, alpha0) cases; closer to alpha0 than Independent in %d\n', ...
+                sum(x(:) > 2), sum(x(:) < 0.5), numel(x), sum(closer(:)))];
 end
 
-function t = bound(d)
-gap = d.PDbound - d.PDact;                                   % [record x scheme x alpha0]
-t = sprintf('\nSection 4.3, Figure 7b. NP upper bound minus measured P_D at the same actual global P_FA: median over the records\n');
-t = [t, sprintf('%16s', ''), sprintf('%14.2e', d.alpha0), sprintf('%10s%14s\n', 'maximum', 'above 0.02')];
+function t = table7(d)
+ratio = d.PFact ./ reshape(d.alpha0, 1, 1, []); short = d.PDbound - d.PDact; na = numel(d.alpha0);      % [record x scheme x alpha0]
+t = sprintf('\nTable 7. Comparison of the fusion schemes; P_D shortfall = NP upper bound minus measured P_D at the same actual P_FA\n');
+t = [t, sprintf('%16s%16s%18s   %s', '', 'within 0.5-2', 'largest median', 'median shortfall at each alpha0'), newline];
 name = {'Independent', 'Abraham + CA', 't copula', 'Direct counting', 'Proposed'};
 for m = 1:5
-    x = reshape(gap(:,m,:), size(gap, 1), []);
-    t = [t, sprintf('%-16s', name{m}), sprintf('%14.4f', median(x, 1)), sprintf('%10.3f%14s\n', max(x(:)), sprintf('%d/%d', sum(x(:) > 0.02), numel(x)))];
+    x = ratio(:,m,:); g = reshape(median(short(:,m,:), 1), 1, na);
+    t = [t, sprintf('%-16s%16s%18.3f   ', name{m}, sprintf('%d/%d', sum(x(:) >= 0.5 & x(:) <= 2), numel(x)), max(g)), sprintf('%8.4f', g), newline];
 end
-t = [t, sprintf('%-16s', 'Bound at alpha0'), sprintf('%14.3f', median(d.PDbound0, 1)), newline];
+end
+
+function t = detection(d)
+na = numel(d.alpha0); i0 = find(d.SCNR_dB == 10); gap = d.PDs - d.PDm;                                % [record x alpha0 x SCNR]
+t = sprintf('\nSection 4.3, Figure 8a. Proposed design, measured minus predicted P_D\n');
+t = [t, sprintf('%34s', ''), sprintf('%12.2e', d.alpha0), newline];
+if ~isempty(i0)
+    x = gap(:,:,i0); t = [t, sprintf('%-34s', 'median at 10 dB'), sprintf('%12.3f', median(x, 1)), sprintf('   largest %.3f\n', max(abs(x(:))))];
+end
+[~, k] = max(abs(reshape(median(gap, 1), na, [])), [], 2); x = zeros(1, na); for a = 1:na, x(a) = median(gap(:,a,k(a))); end
+t = [t, sprintf('%-34s', 'median of largest size, any SCNR'), sprintf('%12.3f', x), newline];
+t = [t, sprintf('Figure 8b. Median P_D at the same actual global P_FA\n%16s', '')]; i = 1:4:numel(d.P_FA); t = [t, sprintf('%12.2e', d.P_FA(i)), newline];
+name = {'Independent', 'Abraham + CA', 't copula', 'Direct counting', 'Proposed', 'NP upper bound'};
+for m = 1:6
+    if m < 6, x = reshape(d.PDc(:,m,i), [], numel(i)); else, x = d.PDb(:,i); end
+    t = [t, sprintf('%-16s', name{m}), sprintf('%12.3f', median(x, 1)), newline];
+end
+end
+
+function t = low_level(d)
+t = sprintf('\nSection 4.4. Predicted / measured local P_FA where the measured one is %.0e (Monte Carlo standard error)\n', d.p);
+for r = 1:numel(d.records)
+    t = [t, sprintf('%-8s', d.records{r})]; for n = 1:3, t = [t, sprintf('   N%d %7.3f (%.3f)', n, d.RATIO(r,n), d.SE(r,n))]; end, t = [t, newline];
+end
 end
 
 function t = temporal(node, d)

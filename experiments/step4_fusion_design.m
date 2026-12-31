@@ -5,21 +5,29 @@ function step4_fusion_design(cfg)
 %   every threshold triple of the grid; the triple and the randomised rule maximise P_D subject to
 %   P_FA <= alpha0. Schemes, in the order of Table 6:
 %     1 Independent (estimated marginals)   2 Abraham + CA   3 t copula   4 Direct counting   5 Proposed
-%   Output : fusion_design.mat (Table 6, Figure 7)
+%   The rules designed at cfg.fusion.SCNR_dB are also tested, without redesign, at cfg.fusion.sweep_dB.
+%   Output : fusion_design.mat (Tables 6 and 7, Figure 7)
 %     PFact, PDact [record x scheme x alpha0]  P_FA and P_D measured on the test half
-%     PDbound      [record x scheme x alpha0]  NP upper bound of P_D at the P_FA in PFact, counted on the same test samples
+%     PDbound      [record x scheme x alpha0]  NP upper bound of P_D at the P_FA in PFact, from the same test samples (NP_UPPER_BOUND)
 %     PDbound0     [record x alpha0]           the same bound at P_FA = alpha0
 %     PDdes        [record x scheme x alpha0]  P_D predicted at the design stage
 %     IDX          [record x scheme x alpha0 x node]  selected index in p_grid
 %     CC [record x pair] c_ij on the fitting half;  CPD [record x 3] c'_ij = c_ij/[S_i S_j]_00
 %     COPT [record x (H0,H1) x 4] t copula: rho12, rho13, rho23, degrees of freedom
 %     SPLIT [record x 2] number of pulses for fitting and testing
+%   and fusion_tables.mat: TAB{record}, the probabilities of the decision vectors in the form of PACK_TABLE; the
+%   detection curves are computed from them without the NetRAD data (step 7, Figure 8)
+%     M0{scheme}, M1{scheme}  probabilities used by the design, H0 and H1 (fitting half)
+%     m0, m1{SCNR}            relative frequencies on the test half, H0 and H1 at each value of sweep_dB
+%     MC{SCNR}                H1 probabilities of the proposed model at each value of sweep_dB, n_sweep samples
 fprintf('\n=== Step 4: fusion design ===\n');
 f = cfg.fusion; M = cfg.M; Rsp = speckle_matrix(cfg);
 eta = nominal_threshold(f.p_grid, 'CA', cfg); ng = numel(eta); na = numel(f.alpha0);
 snr = 10.^(f.SCNR_dB/10); nr = numel(cfg.run_list);
 schemes = {'Independent (estimated marginals)', 'Abraham + CA', 't copula', 'Direct counting', 'Proposed'};
 R.PFact = nan(nr, 5, na); R.PDact = R.PFact; R.PDdes = R.PFact; R.PDbound = R.PFact; R.PDbound0 = nan(nr, na); R.IDX = nan(nr, 5, na, 3);     % first dimension = record
+R.TAB = cell(nr, 1); i0 = find(abs(f.sweep_dB - f.SCNR_dB(1)) < 1e-9);
+if numel(i0) ~= 1 || any(diff(f.SCNR_dB)), error('fusion.sweep_dB must contain the design SCNR, equal at the three nodes.'); end
 R.CC = nan(nr, 3); R.CPD = nan(nr, 3); R.COPT = nan(nr, 2, 4); R.SPLIT = nan(nr, 2);
 rng(f.seed); zA = randn(f.n_map, 1); zB = randn(f.n_map, 1);
 
@@ -43,6 +51,7 @@ for ir = 1:nr
     M0 = cell(1,5); M1 = cell(1,5);                       % probabilities of the decision vectors, per scheme
 
     % --- Proposed, and Independent with the same marginals ---
+    before_model = rng;
     [M0([5 1]), M1([5 1]), R.CPD(ir,:)] = model_tables(mdl, C, Rsp, eta, snr, cfg);
 
     % --- Abraham + CA: common field, texture and speckle independent in range, marginals of the proposed model ---
@@ -50,8 +59,9 @@ for ir = 1:nr
 
     % --- CFAR statistics without (T0, R0) and with injected target (T1, R1): test half, then fitting half ---
     h = min(cellfun(@(X) floor((size(X,2)-1)/2), P)) - cfg.W;
+    before_test = rng;
     [R0, R1] = statistics_with_target(P, test, h, snr, cfg);
-    [T0, T1] = statistics_with_target(P, fit, h, snr, cfg); clear P
+    [T0, T1] = statistics_with_target(P, fit, h, snr, cfg);
 
     % --- t copula on the CFAR statistics, and direct counting, both from the fitting half ---
     [M0{3}, R.COPT(ir,1,:)] = t_copula_table(T0, eta, cfg.copula_thin);
@@ -72,14 +82,25 @@ for ir = 1:nr
         end
     end
 
-    % --- largest P_D attainable at the P_FA of each scheme: NP rule searched on the test samples themselves ---
+    % --- NP upper bound of P_D at the P_FA of each scheme, computed from the test samples themselves ---
     m0 = counting_table(R0, eta); m1 = counting_table(R1, eta); clear R0 R1
     R.PDbound(ir,:,:) = np_upper_bound(m0, m1, R.PFact(ir,:,:)); R.PDbound0(ir,:) = np_upper_bound(m0, m1, f.alpha0);
+
+    % --- other SCNRs: same texture samples, clutter and targets, only the target power changes; the state of the
+    %     random generator is restored afterwards, so that the sweep does not change the results above ---
+    after = rng; rng(before_model); MC = model_sweep(mdl, C, Rsp, eta, cfg); ms = cell(1, numel(f.sweep_dB)); ms{i0} = m1;
+    for s = setdiff(1:numel(ms), i0)
+        rng(before_test); [~, R1] = statistics_with_target(P, test, h, 10^(f.sweep_dB(s)/10)*[1 1 1], cfg); ms{s} = counting_table(R1, eta);
+    end
+    rng(after); clear P R1; pack = @(c) cellfun(@pack_table, c, 'UniformOutput', false);
+    R.TAB{ir} = struct('M0', {pack(M0)}, 'M1', {pack(M1)}, 'MC', {pack(MC)}, 'm1', {pack(ms)}, 'm0', pack_table(m0));
     fprintf('%s  c12 = %.2f | P_FA/alpha0 at %.0e: independent %.2f, Abraham + CA %.2f, t copula %.2f, counting %.2f, proposed %.2f (%.0f s)\n', ...
             name, R.CC(ir,1), f.alpha0(1), R.PFact(ir,:,1)/f.alpha0(1), toc(t0));
     checkpoint_save(cfg, tag, key, R, ir);
 end
-R.alpha0 = f.alpha0; R.p_grid = f.p_grid; R.SCNR_dB = f.SCNR_dB; R.schemes = schemes; R.records = cfg.records(cfg.run_list);
+records = cfg.records(cfg.run_list);
+save_results(cfg, 'fusion_tables.mat', struct('TAB', {R.TAB}, 'p_grid', f.p_grid, 'sweep_dB', f.sweep_dB, 'schemes', {schemes}, 'records', {records}));
+R = rmfield(R, 'TAB'); R.alpha0 = f.alpha0; R.p_grid = f.p_grid; R.SCNR_dB = f.SCNR_dB; R.schemes = schemes; R.records = records;
 save_results(cfg, 'fusion_design.mat', R);
 end
 
@@ -97,6 +118,22 @@ for K = size_b
     for n = 1:3, m0{n} = m0{n} + w*mean(P0{n}, 1); m1{n} = m1{n} + w*mean(P1{n}, 1); end
 end
 M0{2} = vector_table(m0); M1{2} = vector_table(m1);
+end
+
+function MC = model_sweep(mdl, C, Rsp, eta, cfg)
+% H1 probabilities of the proposed model at each SCNR of the sweep, from the first n_sweep samples of MODEL_TABLES
+f = cfg.fusion; ns = numel(f.sweep_dB); MC = repmat({0}, 1, ns); size_b = diff(unique([0:f.n_batch:f.n_sweep, f.n_sweep]));
+for K = size_b
+    g = latent_fields(K, mdl, C, cfg.W);
+    for s = 1:ns
+        P1 = cell(1,3);
+        for n = 1:3
+            D = window_data(texture(g{n}, mdl{n}), Rsp, 'CA', cfg, 10^(f.sweep_dB(s)/10));
+            for k = 1:numel(eta), P1{n}(:,k) = cond_pfa(D, eta(k)); end
+        end
+        MC{s} = MC{s} + K/f.n_sweep*vector_table(P1);
+    end
+end
 end
 
 function [g, cp] = latent_fields(K, mdl, C, W)
@@ -143,17 +180,6 @@ for i1 = 1:ng
     end
 end
 Mh = reshape(Mh, ng^3, 8);
-end
-
-function [phi, pd] = np_rule(m0, m1, alpha0)
-% Randomised Neyman-Pearson rule on the 8 decision vectors: phi(v) = probability of deciding H1
-lr = m1 ./ max(m0, 1e-300); lr(m0 <= 0 & m1 > 0) = Inf;
-[~, order] = sort(lr, 'descend'); phi = zeros(1, 8); used = 0;
-for v = order
-    if used + m0(v) <= alpha0, phi(v) = 1; used = used + m0(v);
-    else, phi(v) = (alpha0 - used) / m0(v); break; end
-end
-pd = sum(m1 .* phi);
 end
 
 function m = vector_frequencies(T, eta)

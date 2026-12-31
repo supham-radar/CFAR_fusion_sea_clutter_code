@@ -12,7 +12,7 @@ for ir = 1:nr
     tag = sprintf('speckle_%02d_%s', ir, name); key = checkpoint_key(cfg, {}, P, valid, false);
     [R, found] = checkpoint_load(cfg, tag, key, R, ir); if found, continue; end
     for n = 1:3
-        X = max(P{n}(valid,:), realmin); X = X ./ range_profile(X);
+        X = max(P{n}(valid,:), realmin);
         Y = X ./ moving_average_excl(X, cfg.n_avg, cfg.n_gap);
         Y = Y - mean(Y, 1); v = mean(Y.^2, 1);
         for d = 1:2

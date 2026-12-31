@@ -9,11 +9,8 @@ function [mdl, logtex] = fit_node_model(Pg, cfg, zA, zB)
 %     .sd_log    standard deviation of the log texture
 %   logtex : log texture with the mean of each cell removed [pulses x cells]
 
-% intensity divided by its smoothed range profile (quadratic in log power)
-X = Pg ./ range_profile(Pg); X = X / mean(X(:));
-
-% texture estimate and its empirical distribution
-tex = moving_average_excl(X, cfg.n_avg, cfg.n_gap);
+% texture estimate and its empirical distribution; dividing by the mean of each cell removes the range profile
+tex = moving_average_excl(Pg, cfg.n_avg, cfg.n_gap);
 ts = tex ./ mean(tex, 1); ts = sort(ts(:)); ts = ts / mean(ts);
 mdl.u = ((1:cfg.n_quantiles)' - 0.5) / cfg.n_quantiles;
 mdl.tau = ts(ceil(mdl.u * numel(ts)));

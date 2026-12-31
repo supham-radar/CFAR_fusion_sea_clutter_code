@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25691046.svg)](https://doi.org/10.5281/zenodo.25691046)
 
-This package reproduces the figures and the numerical results of the paper: a model of the dependence of sea clutter
+This package reproduces the result figures and tables of the paper: a model of the dependence of sea clutter
 between radar nodes before the normalisation of the constant false alarm rate (CFAR) detectors, the prediction of the
 local and joint false alarm probabilities, the design of the Neyman-Pearson (NP) fusion rule, and the validation on
 21 three-node NetRAD records.
@@ -22,13 +22,13 @@ drawn without the NetRAD data. The NetRAD data are needed only to recompute thes
 Make this folder the Current Folder of MATLAB and type
 
 ```matlab
-Run_Paper            % Figures 1-7 and Tables 3-6 from the stored results, about a minute
+Run_Paper            % Figures 1-8 and Tables 3-7 from the stored results, about a minute
 Run_Paper('test')    % optional: self-test of the main functions
 ```
 
-The figures are written to `figures/` as PDF and PNG. Figures 5-7 are the result figures of the paper; Figures 1-4 are
-diagrams with the same content as in the paper, where they were drawn separately. The tables are printed
-and saved in `results/paper/tables.txt`.
+The figures are written to `figures/` as PDF and PNG. Figures 5 and 6 are the figures of the paper.
+Figures 7 and 8 show the same data as in the paper and Figures 1-4 the same diagrams, with small differences in layout,
+because these figures of the paper were drawn separately. The tables are printed and saved in `results/paper/tables.txt`.
 
 | Output | Content | Function in `plotting/` | Data in `results/paper/` |
 |---|---|---|---|
@@ -38,8 +38,30 @@ and saved in `results/paper/tables.txt`.
 | Figure_4 | Processing chain | `figure4_processing_chain` | none (drawing) |
 | Figure_5 | Effect of the texture correlation length | `figure5_correlation_length` | `figure5_curves.mat` |
 | Figure_6a, 6b | Predicted and measured values, node level | `figure6_node_level` | `node_prediction_CA.mat` |
-| Figure_7a, 7b | Detection probability after fusion; difference from the NP upper bound | `figure7_fusion` | `fusion_design.mat` |
-| Tables 3-6 | Parameters, prediction errors, global P_FA | `print_tables` | all files |
+| Figure_7 | Actual global P_FA of the fusion schemes, relative to the design level | `figure7_pfa_control` | `fusion_design.mat` |
+| Figure_8a, 8b | Detection probability against SCNR and against the actual global P_FA; NP upper bound | `figure8_detection` | `detection_curves.mat` |
+| Tables 3-5 | Parameters; prediction errors at the node level | `print_tables` | `node_prediction_*.mat`, `speckle_correlation.mat`, `model_comparison.mat` |
+| Tables 6, 7 | Global P_FA; comparison of the fusion schemes | `print_tables` | `fusion_design.mat` |
+| Values in Sections 3.2 and 4.2-4.4 | Printed below the tables | `print_tables` | also `temporal_analysis.mat`, `low_level_check.mat` |
+
+Tables 1 and 2 list the data and the parameters (`Config_Paper.m`). The probabilities of the decision vectors of every
+record are stored in `fusion_tables.mat`, so the curves of Figure 8 and the NP upper bound can also be recomputed without
+the NetRAD data, in about a minute (`fusion_tables.mat` and `fusion_design.mat` must come from the same run of step 4;
+the program verifies this and stops otherwise):
+
+```matlab
+Run_Paper('detection')    % writes results/rerun/detection_curves.mat, then the figures and tables
+```
+
+In Figure 8a, the P_D predicted by the model is computed from 800,000 window samples at 10 dB, the SCNR of the design,
+and from 80,000 at each of the other SCNRs. The measured P_D uses the whole test half of each record at every SCNR.
+
+Some secondary values quoted in the text come from separate checks of the NetRAD data and are not computed by this
+package, among them: the proportion of interfered pulses, the speckle correlation from the fitting halves only, the range offset
+between N1 and N2 and its effect on 1+kappa_12, and the smallest eigenvalue and projection of the correlation matrices
+(Sections 3.1 and 3.2); the change of the confidence intervals with the block length (Section 3.3); the temporal
+correlation of the speckle and the number of independent speckle samples (Sections 3.2, 4.2 and 4.4); and the coupling on
+the test half of record 1118 (Section 4.4).
 
 ## 2. Layout of the package
 
@@ -47,7 +69,7 @@ and saved in `results/paper/tables.txt`.
 |---|---|
 | `Run_Paper.m` | Entry point: stages and options |
 | `Config_Paper.m` | Paths and all parameters |
-| `experiments/` | One function per processing step (`step0` to `step6`) |
+| `experiments/` | One function per processing step (`step0` to `step8`) |
 | `model/` | Functions shared by the steps: texture model, CFAR statistics, conditional false alarm probability |
 | `plotting/` | Figures and tables |
 | `verification/tests/` | Self-test called by `Run_Paper('test')` |
@@ -137,7 +159,9 @@ Run_Paper('full')                           % all stages, 21 records
 | `speckle` | `step1_speckle_correlation` | Speckle range correlation | `speckle_correlation.mat` | Table 3 |
 | `node` | `step2_node_prediction` | Model fit; predicted and measured local P_FA and 1+kappa; CA and OS | `node_prediction_CA.mat`, `node_prediction_OS.mat` | Tables 3, 4; Figure 6 |
 | `models` | `step3_model_comparison` | Benchmark models (needs `node`) | `model_comparison.mat` | Table 5 |
-| `fusion` | `step4_fusion_design` | NP design on the first half of each record, test on the second; upper bound of P_D on the same test samples | `fusion_design.mat` | Table 6; Figure 7 |
+| `fusion` | `step4_fusion_design` | NP design on the first half of each record, test on the second, also at SCNRs of 0-30 dB; NP upper bound on the same test samples | `fusion_design.mat`, `fusion_tables.mat` | Tables 6, 7; Figures 7, 8 |
+| `detection` | `step7_detection_curves` | P_D against SCNR and at the same actual P_FA, from `fusion_tables.mat`; run automatically after `fusion`; no NetRAD data needed | `detection_curves.mat` | Figure 8 |
+| `lowlevel` | `step8_low_level_check` | Predicted and measured local P_FA at an actual P_FA of 1e-5, records 1123, 1132, 1239 and 1446 | `low_level_check.mat` | Section 4.4 |
 | `temporal` | `step5_temporal_analysis` | Dependence against time lag; stationarity | `temporal_analysis.mat` | Sections 4.2, 4.4 |
 | `simulation` | `step6_correlation_length` | Effect of the texture correlation length; no NetRAD data needed | `figure5_curves.mat` | Figure 5 |
 
@@ -145,14 +169,18 @@ Run_Paper('full')                           % all stages, 21 records
   Items that have not been recomputed are taken from `results/paper/`. The files of the paper are never overwritten.
 - To reproduce the values of the paper, keep all 21 records and the seeds: the random stream continues from one
   record to the next.
-- `fusion` takes longest (about 10 minutes per record, 3.6 hours in all, in the run of the paper); the time used is
-  printed after each record. For a quick look, reduce `cfg.fusion.n_mc` to 4e4.
-- **Interrupted runs.** Each record is stored in `results/rerun/checkpoints/` as soon as it is computed. To continue,
+- `fusion` takes longest (about 10 minutes per record, 3.6 hours in all, in the run of the paper, without the SCNR
+  sweep of Figure 8a, which adds roughly a third); the time used is printed after each record. For a quick look, reduce `cfg.fusion.n_mc` and
+  `cfg.fusion.n_sweep` to 4e4.
+- **Interrupted runs.** In steps 1 to 6, each record (each case in step 6) is stored in `results/rerun/checkpoints/` as
+  soon as it is computed. To continue,
   type the same command again: stored records are skipped, and the results are identical to those of a run without
   interruption, because the state of the random generator is stored too. A stored record is reused only if the
   parameters of the stage, the data and the state of the random generator are the same; otherwise it is computed
   again and replaced. The code itself is not checked: after changing a function, or to compute everything again,
   use `Run_Paper(stage, struct('resume', false))` or delete the folder `checkpoints`.
+  Steps 7 (`detection`) and 8 (`lowlevel`) take only minutes and store their results when the whole step is finished; if one
+  of them is interrupted, that step starts again from the beginning.
 - The fusion design is a search over a finite grid of thresholds, so the results depend slightly on the Monte Carlo
   sample. The run of the paper was compared with six complete repetitions of step 4 with independent samples (21
   records, same sample sizes, computed with a Python port of the step). Over these seven runs, the medians of Table 6
@@ -184,13 +212,18 @@ The default values are those of the paper (Table 2).
 | `fusion.alpha0` | 1e-4..1e-2, 5 levels | Design levels of the global P_FA |
 | `fusion.p_grid` | 10^-3.5..10^-0.5, 13 levels | Nominal local P_FA values defining the threshold grid |
 | `fusion.SCNR_dB` | 10, 10, 10 | Signal-to-clutter-plus-noise ratio at N1, N2, N3 (Swerling I) |
-| `fusion.n_mc` | 8e5 | Window samples of the model in the design |
+| `fusion.n_mc` | 8e5 | Window samples of the model in the design; also used for the prediction in Figure 8a at 10 dB |
 | `fusion.n_map` | 2e6 | Samples of the correlation map in step 4 |
 | `fusion.n_batch` | 4e4 | Samples computed at a time; a smaller value needs less memory |
+| `fusion.sweep_dB`, `fusion.n_sweep` | 0:2.5:30, 8e4 | Figure 8a: SCNRs at which the rules are tested; window samples of the model at each SCNR other than 10 dB |
+| `curve.alpha`, `curve.P_FA` | 10^-7..10^-0.5, 53 levels; 10^-4..10^-2, 17 levels | Figure 8b: design levels tried; actual global P_FA at which the schemes are compared |
+| `curve.n_bisect` | 40 | Figure 8b: bisections of the design level |
+| `low.run_list`, `low.p` | 3 5 8 15; 1e-5 | Step 8: records 1123, 1132, 1239, 1446; actual local P_FA |
+| `low.n_run`, `low.n_mc`, `low.shift` | 8, 4e4, 2.5 | Step 8: independent runs, window samples per run, importance-sampling shift |
 | `time.lags` | -5000..5000 | Time lags (pulses, 1 ms each) |
 | `time.n_rate` | 500 | Block length of the false alarm rate series (pulses) |
 | `time.n_block`, `time.n_boot` | 5000, 300 | Bootstrap of kappa against lag |
-| `seed` | 1, 2, 7, 3 | Random seeds of steps 2, 3, 4, 5 |
+| `seed` | 1, 2, 7, 3, 11 | Random seeds of steps 2, 3, 4, 5, 8 |
 | `sim.L`, `sim.p` | 1..16, Inf; 1e-2..1e-5 | Figure 5: texture correlation lengths (cells); local P_FA levels |
 | `sim.nu`, `sim.CNR`, `sim.c12` | 0.3, 10, 0.9 | Figure 5: K texture shape; clutter-to-noise ratio (linear); coupling between the nodes |
 | `sim.n_mc`, `sim.seeds` | 1e5, 101..104 | Figure 5: windows per run; one independent run per seed |
@@ -212,7 +245,9 @@ header of the step that writes it.
 | `cfar_statistic` | CA or OS CFAR statistic measured on data |
 | `statistics_with_target` | CA-CFAR statistics on data without and with an injected target |
 | `decision_vectors`, `counting_table` | The 8 decision vectors; their relative frequencies for every threshold triple |
-| `np_upper_bound` | Largest P_D of the randomised NP rule over the threshold grid at a given P_FA |
+| `np_rule` | Randomised NP rule at one threshold triple |
+| `np_upper_bound` | Upper bound on P_D at a given P_FA: upper boundary of the convex hull of the NP ROCs of all threshold triples |
+| `pack_table`, `unpack_table` | Compact form of the decision-vector probabilities in `fusion_tables.mat`, and its inverse |
 | `window_data`, `log_cond_pfa`, `cond_pfa` | False alarm probability given the texture (Lemma 1) |
 | `kappa_model` | Dependence factor kappa_ij from conditional probabilities |
 | `copula_ranks` | Ranks and subsample used to fit the t copula |
